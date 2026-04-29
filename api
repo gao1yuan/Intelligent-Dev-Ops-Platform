@@ -1,0 +1,39 @@
+// GetUserInfo retrieves user information based on userID.
+package service
+
+import (
+    "fmt"
+    "net/http"
+    "yourapp/models" // Import your models package here
+    "yourapp/repository" // Import your repository package here
+)
+
+// GetUserInfo handles the request for user information.
+func GetUserInfo(w http.ResponseWriter, r *http.Request) {
+    userID := r.URL.Query().Get("userID") // Retrieve userID from the request URL
+
+    // Validate if userID is provided
+    if userID == "" {
+        http.Error(w, "userID is required", http.StatusBadRequest)
+        return
+    }
+
+    // Fetch user info from the repository
+    user, err := repository.GetUserByID(userID)
+    if err != nil {
+        http.Error(w, fmt.Sprintf("Failed to retrieve user: %v", err), http.StatusInternalServerError)
+        return
+    }
+
+    // Respond with user information
+    response := models.UserResponse{
+        UserID:   user.UserID,
+        UserName: user.UserName,
+        UserEmail: user.UserEmail,
+    }
+    
+    // Send response in JSON format
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(http.StatusOK)
+    json.NewEncoder(w).Encode(response)
+}
